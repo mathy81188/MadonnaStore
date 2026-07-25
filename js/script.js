@@ -1,202 +1,281 @@
+// Variables globales
+let carrito = JSON.parse(localStorage.getItem("carrito")) || [];
+let productos = [];
 
-fetch("./data/data.json")
-  .then(respuesta => respuesta.json())
-  .then(Productos => {
-    productosRenderizados(Productos)
-  })
-  .catch(error => error())
+// Elementos del DOM
+const contenedorDiscografia = document.getElementById("contenedorDiscografia");
+const modalContainer = document.getElementById("modal-container");
+const verCarritoBtn = document.getElementById("verCarrito");
+const contadorCarrito = document.getElementById("contadorCarrito");
 
+// Inicialización
+document.addEventListener("DOMContentLoaded", () => {
+  obtenerProductos();
+  actualizarContador();
+});
 
-let carrito = []
-let montoAPagar
-let productoSeleccionado
-let verCarrito = document.getElementById("verCarrito")
-let nodalContainer = document.getElementById("nodal-container")
-
-if (localStorage.getItem("carrito")) {
-  carrito = JSON.parse(localStorage.getItem("carrito"))
+// Carga de datos
+function obtenerProductos() {
+  fetch("./data/data.json")
+    .then((respuesta) => {
+      if (!respuesta.ok) throw new Error("Error en la respuesta de la red");
+      return respuesta.json();
+    })
+    .then((data) => {
+      productos = data;
+      renderizarProductos(productos);
+    })
+    .catch(() => mostrarError());
 }
 
+// Renderizar tarjetas de catálogo
+function renderizarProductos(prods) {
+  contenedorDiscografia.innerHTML = "";
 
-
-
-function productosRenderizados(Productos) {
-
-  let contenedorDiscografia = document.getElementById("contenedorDiscografia")
-  for (const producto of Productos) {
-    let tarjetaDisco = document.createElement("div")
-    tarjetaDisco.className = "tarjetaDisco"
-    tarjetaDisco.id = producto.id
+  prods.forEach((producto) => {
+    const tarjetaDisco = document.createElement("article");
+    tarjetaDisco.className = "tarjetaDisco";
     tarjetaDisco.innerHTML = `
-  <h2 class=tituloDisco>${producto.articulo}</h2>
-  <img class=tarjeta-imagen src=${producto.img}>
-  <h3 class=precio-tarjeta>$ ${producto.precio}</h3>
-  <h3 class=boton-tarjeta id=${producto.id}></h3>
-`
-    contenedorDiscografia.appendChild(tarjetaDisco)
-    botonComprar = document.getElementById(producto.id)
-    botonComprar.addEventListener("click", (e) => agregarAlCarrito(e, Productos))
-
-  }
-
+      <img class="tarjeta-imagen" src="${producto.img}" alt="${producto.articulo}">
+      <div class="tarjeta-info">
+        <h2 class="tituloDisco">${producto.articulo}</h2>
+        <p class="precio-tarjeta">$ ${producto.precio}</p>
+        <button class="boton-agregar" data-id="${producto.id}">Añadir al Carrito</button>
+      </div>
+    `;
+    contenedorDiscografia.appendChild(tarjetaDisco);
+  });
 }
 
-function agregarAlCarrito(e, prods) {
-  productoSeleccionado = prods.find(producto => producto.id === Number(e.target.id))
-  toast()
-  if (carrito.some(producto => producto.id === productoSeleccionado.id)) {
-    let productoEnCarrito = carrito.findIndex(producto => producto.id == productoSeleccionado.id)
-    carrito[productoEnCarrito].unidades++
-    carrito[productoEnCarrito].subtotal = carrito[productoEnCarrito].precio * carrito[productoEnCarrito].unidades
+// Delegación de eventos para agregar al carrito
+contenedorDiscografia.addEventListener("click", (e) => {
+  if (e.target.classList.contains("boton-agregar")) {
+    const idProducto = Number(e.target.dataset.id);
+    agregarAlCarrito(idProducto);
+  }
+});
+
+// Agregar producto al carrito
+function agregarAlCarrito(id) {
+  const productoSeleccionado = productos.find((prod) => prod.id === id);
+  if (!productoSeleccionado) return;
+
+  const productoEnCarrito = carrito.find((prod) => prod.id === id);
+
+  if (productoEnCarrito) {
+    productoEnCarrito.unidades++;
+    productoEnCarrito.subtotal =
+      productoEnCarrito.precio * productoEnCarrito.unidades;
   } else {
     carrito.push({
       id: productoSeleccionado.id,
       articulo: productoSeleccionado.articulo,
       precio: productoSeleccionado.precio,
+      img: productoSeleccionado.img, 
       unidades: 1,
       subtotal: productoSeleccionado.precio
-    })
+    });
   }
-  verProdCarrito()
-  actualizarStorage()
+
+  mostrarToast();
+  actualizarStorage();
+  actualizarContador();
 }
 
+// Abrir modal de carrito
+verCarritoBtn.addEventListener("click", renderizarCarrito);
 
-verCarrito.addEventListener("click", verProdCarrito)
+function renderizarCarrito() {
+  modalContainer.innerHTML = "";
+  modalContainer.style.display = "flex";
+  modalContainer.setAttribute("aria-hidden", "false");
 
-function verProdCarrito(e) {
+  const montoTotal = carrito.reduce((acum, prod) => acum + prod.subtotal, 0);
 
-  nodalContainer.innerHTML = ""
-  nodalContainer.style.display = "flex"
-  let nodalHeader = document.createElement("div")
-  nodalHeader.className = "nodal-header"
+  // Header del Modal
+  const modalHeader = document.createElement("div");
+  modalHeader.className = "modal-header";
+  modalHeader.innerHTML = `
+    <span class="total-content">Total: $${montoTotal}</span>
+    <button class="modal-header-button" id="cerrarModal">&times;</button>
+  `;
+  modalContainer.appendChild(modalHeader);
 
-  nodalContainer.append(nodalHeader)
+  // Cuerpo del Modal
+  const modalBody = document.createElement("div");
+  modalBody.className = "modal-body";
 
-  let nodalButton = document.createElement("span")
-  nodalButton.innerText = "x"
-  nodalButton.className = "nodal-header-button"
+  if (carrito.length === 0) {
+    modalBody.innerHTML = `<p style="text-align:center; padding: 20px;">El carrito está vacío.</p>`;
+  } else {
+    carrito.forEach((prod) => {
+      const itemCarrito = document.createElement("div");
+      itemCarrito.className = "modal-content";
+      itemCarrito.innerHTML = `
+          <img src="${prod.img}" alt="${prod.articulo}" class="modal-img-thumb">
+          <h3>${prod.articulo}</h3>
+          <p>$${prod.precio}</p>
+          <div class="modal-cantidades">
+            <span class="restar" data-id="${prod.id}">➖</span>
+            <span>${prod.unidades}</span>
+            <span class="sumar" data-id="${prod.id}">➕</span>
+          </div>
+          <p class="modal-subtotal">$${prod.subtotal}</p>
+          <span class="eliminar-unidad" data-id="${prod.id}">❌</span>
+        `;
+      modalBody.appendChild(itemCarrito);
+    });
+  }
 
-  nodalHeader.append(nodalButton)
+  modalContainer.appendChild(modalBody);
 
+  // Footer del Modal
+  if (carrito.length > 0) {
+    const modalFooter = document.createElement("div");
+    modalFooter.className = "modal-footer";
+    modalFooter.innerHTML = `<button class="finalizar-compra" id="btnFinalizar">Finalizar Compra</button>`;
+    modalContainer.appendChild(modalFooter);
 
-  let finalizarCompraBoton = document.createElement("h1")
-  finalizarCompraBoton.innerText = "Finalizar Compra"
-  finalizarCompraBoton.className = "finalizar-compra"
+    document
+      .getElementById("btnFinalizar")
+      .addEventListener("click", finalizarCompra);
+  }
 
-  nodalHeader.append(finalizarCompraBoton)
-
-  finalizarCompraBoton.addEventListener("click", finalizarCompra)
-
-  nodalButton.addEventListener("click", () => {
-    nodalContainer.style.display = "none"
-
-  })
-  montoAPagar = carrito.reduce((acum, productoSeleccionado) => acum + productoSeleccionado.subtotal, 0)
-
-  let totalbuying = document.createElement("div")
-  totalbuying.classList = "total-content"
-  totalbuying.innerHTML = `Total: $${montoAPagar}`
-  nodalHeader.append(totalbuying)
-
-
-  carrito.forEach((productoSeleccionado) => {
-    let carritoContent = document.createElement("div")
-    carritoContent.className = "modal-content"
-    carritoContent.innerHTML = `
-        <h3>${productoSeleccionado.articulo}</h3>
-        <p>$ ${productoSeleccionado.precio}</p>
-        <span class=restar> - </span>
-        <p>${productoSeleccionado.unidades}</p>
-        <span class=sumar> + </span>
-        <P>Subtotal: $${productoSeleccionado.subtotal}</P>
-        <span class=eliminar-unidad> ❌ </span>
-        `
-    nodalContainer.append(carritoContent)
-
-    let restar = carritoContent.querySelector(".restar")
-    restar.addEventListener("click", () => {
-      if (productoSeleccionado.unidades !== 1) {
-        productoEnCarrito = carrito.findIndex(producto => producto.id == productoSeleccionado.id)
-        carrito[productoEnCarrito].unidades--
-        carrito[productoEnCarrito].subtotal = carrito[productoEnCarrito].precio * carrito[productoEnCarrito].unidades
-        verProdCarrito()
-        actualizarStorage()
-      }
-
-    })
-    let sumar = carritoContent.querySelector(".sumar")
-    sumar.addEventListener("click", () => {
-      productoEnCarrito = carrito.findIndex(producto => producto.id == productoSeleccionado.id)
-      carrito[productoEnCarrito].unidades++
-      carrito[productoEnCarrito].subtotal = carrito[productoEnCarrito].precio * carrito[productoEnCarrito].unidades
-      actualizarStorage()
-      verProdCarrito()
-    })
-
-    let eliminarUnidad = carritoContent.querySelector(".eliminar-unidad")
-    eliminarUnidad.addEventListener("click", () => {
-      eliminarUnidadCarrito(productoSeleccionado.id)
-    })
-  })
-
+  // Evento cerrar
+  document.getElementById("cerrarModal").addEventListener("click", cerrarModal);
 }
 
-let eliminarUnidadCarrito = (id) => {
-  let encontrarId = carrito.find((element) => element.id === id)
+// Delegación de eventos dentro del modal (sumar, restar, eliminar)
+modalContainer.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const id = Number(e.target.dataset.id);
+  if (!id) return;
 
-  carrito = carrito.filter((carritoId) => {
-    return carritoId !== encontrarId
+  if (e.target.classList.contains("restar")) {
+    modificarCantidad(id, -1);
+  } else if (e.target.classList.contains("sumar")) {
+    modificarCantidad(id, 1);
+  } else if (e.target.classList.contains("eliminar-unidad")) {
+    eliminarProductoCarrito(id);
+  }
+});
 
-  })
-  verProdCarrito()
-  actualizarStorage()
+// Función para modificar cantidades (sumar / restar)
+function modificarCantidad(id, cambio) {
+  const producto = carrito.find((prod) => prod.id === id);
+  if (!producto) return;
+
+  producto.unidades += cambio;
+
+  if (producto.unidades <= 0) {
+    // Si la cantidad llega a 0 se elimina
+    eliminarProductoCarrito(id);
+  } else {
+    // Actualizamos subtotal del producto
+    producto.subtotal = producto.precio * producto.unidades;
+    
+    // Actualizamos almacenamiento y badge del header
+    actualizarStorage();
+    actualizarContador();
+    
+    // Volvemos a renderizar el carrito SIN modificar modalContainer.style.display
+    renderizarCarrito();
+  }
 }
 
+// Función para eliminar un producto del carrito
+function eliminarProductoCarrito(id) {
+  carrito = carrito.filter((prod) => prod.id !== id);
+  
+  actualizarStorage();
+  actualizarContador();
+  
+  // Volvemos a renderizar la lista actualizada dentro del modal que sigue abierto
+  renderizarCarrito();
+}
 
-function toast() {
+function cerrarModal() {
+  modalContainer.style.display = "none";
+  modalContainer.setAttribute("aria-hidden", "true");
+}
+
+// Actualizar contador del badge en el header
+function actualizarContador() {
+  const totalUnidades = carrito.reduce((acc, prod) => acc + prod.unidades, 0);
+  contadorCarrito.innerText = totalUnidades;
+}
+
+// Guardar en LocalStorage
+function actualizarStorage() {
+  localStorage.setItem("carrito", JSON.stringify(carrito));
+}
+
+// Finalizar Compra
+function finalizarCompra() {
+  // Resetear estado del carrito
+  carrito = [];
+  actualizarStorage();
+  actualizarContador();
+
+  // Renderizar pantalla de confirmación nativa dentro del modal
+  modalContainer.innerHTML = `
+    <div class="modal-header">
+      <h2 class="total-content" style="color: #d00f0f;">¡Compra Exitosa!</h2>
+      <button class="modal-header-button" id="cerrarModalExito">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align: center; padding: 40px 20px;">
+      <span style="font-size: 3rem; display: block; margin-bottom: 15px;">🎉</span>
+      <h3 style="font-size: 1.5rem; margin-bottom: 10px; color: #fff;">¡Muchas gracias por tu compra!</h3>
+      <p style="color: #ccc; font-size: 1rem; margin-bottom: 25px;">Procesaremos tu pedido a la brevedad.</p>
+      <button class="finalizar-compra" id="btnAceptarExito" style="margin: 0 auto; display: block;">Aceptar</button>
+    </div>
+  `;
+
+  // Eventos para cerrar el mensaje de éxito
+  document
+    .getElementById("cerrarModalExito")
+    .addEventListener("click", cerrarModal);
+  document
+    .getElementById("btnAceptarExito")
+    .addEventListener("click", cerrarModal);
+}
+
+// Notificación Toast
+function mostrarToast() {
   Toastify({
-    text: "Producto agregado al Carrito",
-    duration: 3000,
-    newWindow: true,
-    close: false,
-    gravity: "top",
-    position: "center",
-    stopOnFocus: false,
+    text: "Producto agregado al carrito",
+    duration: 2500,
+    gravity: "bottom",
+    position: "right",
     style: {
-      background: "rgb(49, 157, 49)",
+      background: "#d00f0f",
+      borderRadius: "4px",
     },
-    onClick: function () { }
   }).showToast();
 }
 
-function actualizarStorage() {
-  const carritoJson = JSON.stringify(carrito)
-  localStorage.setItem("carrito", carritoJson)
-}
-
-
-function finalizarCompra() {
+// Mensaje de Error
+function mostrarError() {
   Swal.fire({
-    icon: 'success',
-    text: 'Muchas Gracias por su compra',
-  })
-  localStorage.removeItem("carrito")
-  localStorage.setItem("carrito", [])
-  localStorage.clear()
-  nodalContainer.innerHTML = ""
-  carrito = []
-
-}
-
-function error() {
-  Swal.fire({
-    icon: 'error',
-    text: 'Hubo un error al cargar la pagina, vuelva a intentarlo mas tarde',
-  })
+    icon: "error",
+    title: "Error",
+    text: "Hubo un problema al cargar los productos. Por favor reintente más tarde.",
+  });
 }
 
 
+window.addEventListener("click", (e) => {
+  // Comprobamos si el modal está abierto
+  if (modalContainer.style.display === "flex") {
+    // Si el clic NO fue dentro del modal ni en el botón de abrir carrito
+    if (!modalContainer.contains(e.target) && !verCarritoBtn.contains(e.target)) {
+      cerrarModal();
+    }
+  }
+});
 
-
-
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && modalContainer.style.display === "flex") {
+    cerrarModal();
+  }
+});

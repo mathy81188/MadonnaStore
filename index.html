@@ -1,36 +1,54 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="./style/style.css">
+    <title>MadonnaStore</title>
+    
+    <!-- Favicon -->
+    <link rel="shortcut icon" href="./img/favicon/favicon.ico" type="image/x-icon">
+    
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
-    <link rel="shortcut icon" href="./img/favicon/favicon.ico" type="image/x-icon">
-    <title>MadonnaStore</title>
+    <link rel="stylesheet" href="./style/style.css">
 </head>
 
 <body>
-    <header>
+    <header class="header">
         <h1 class="titulo">MADONNA Store</h1>
-        <h1 id="verCarrito">🛒</h1>
+        <button id="verCarrito" class="boton-carrito" aria-label="Ver carrito de compras">
+            🛒 <span id="contadorCarrito" class="contador-carrito">0</span>
+        </button>
     </header>
 
     <main>
-        <div id="nodal-container" class="nodal-container"></div>
-        <div><img src="./img/fondo/545502.jpg" alt="madonna" class="fondo"></div>
-        <div id="contenedorDiscografia"> </div>
+        <!-- Hero / Banner principal -->
+        <section class="hero">
+            <img src="./img/fondo/545502.jpg" alt="Madonna banner principal" class="fondo">
+        </section>
+
+        <!-- Catálogo de Productos -->
+        <section id="contenedorDiscografia" class="contenedor-discografia" aria-label="Catálogo de discos">
+            <!-- Se renderizan dinámicamente desde JS -->
+        </section>
     </main>
 
+    <!-- Modal del Carrito fuera del main -->
+    <aside id="modal-container" class="modal-container" aria-hidden="true"></aside>
+
     <footer class="pie">
-        <a class="youtube" href="https://youtube.com/@madonna"><img src="./img/favicon/icons8-youtube-play-color-32.png" alt="youtube"></a>
+        <a class="youtube" href="https://youtube.com/@madonna" target="_blank" rel="noopener noreferrer" aria-label="Canal de YouTube de Madonna">
+            <img src="./img/favicon/icons8-youtube-play-color-32.png" alt="Logo de YouTube">
+        </a>
     </footer>
 
-
+    <!-- Scripts -->
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="./js/script.js"></script>

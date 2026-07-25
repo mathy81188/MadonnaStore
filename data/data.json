@@ -12,5 +12,6 @@
     { "id": 11, "articulo": "Hard Candy", "precio": 2500, "img": "./img/discografia/hardcandy.jpg" },
     { "id": 12, "articulo": "MDNA", "precio": 2500, "img": "./img/discografia/mdna.jpg" },
     { "id": 13, "articulo": "Rebel Heart", "precio": 2500, "img": "./img/discografia/rebelheart.jpg" },
-    { "id": 14, "articulo": "Madame X", "precio": 1500, "img": "./img/discografia/madamex.jpg" }
+    { "id": 14, "articulo": "Madame X", "precio": 1500, "img": "./img/discografia/madamex.jpg" },
+    { "id": 15, "articulo": "Confessions II", "precio": 8000, "img": "./img/discografia/confessions2.JPG" }
   ]
